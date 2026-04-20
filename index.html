@@ -6,22 +6,13 @@
   <title>Cosmic Asteroids</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
   
   <style>
     html, body {
-      height: 100%;
-      margin: 0;
-      overflow: hidden;
-      background: #000;
+      height: 100%; margin: 0; overflow: hidden; background: #000;
       font-family: 'Orbitron', sans-serif;
     }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-    }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
     canvas:active { cursor: grabbing; }
 
     .hud {
@@ -33,26 +24,13 @@
       display: flex; gap: 12px; z-index: 10;
     }
     .ctrl-btn {
-      background: rgba(15,23,42,0.8);
-      border: 1px solid rgba(125,211,252,0.3);
-      color: #7dd3fc;
-      padding: 8px 16px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-family: 'Orbitron', sans-serif;
-      font-size: 11px;
-      transition: all 0.2s;
+      background: rgba(15,23,42,0.8); border: 1px solid rgba(125,211,252,0.3);
+      color: #7dd3fc; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+      font-family: 'Orbitron', sans-serif; font-size: 11px; transition: all 0.2s;
       backdrop-filter: blur(4px);
     }
-    .ctrl-btn:hover {
-      background: rgba(125,211,252,0.15);
-      border-color: #7dd3fc;
-    }
-    .ctrl-btn.active {
-      background: rgba(125,211,252,0.25);
-      border-color: #7dd3fc;
-      box-shadow: 0 0 12px rgba(125,211,252,0.3);
-    }
+    .ctrl-btn:hover { background: rgba(125,211,252,0.15); border-color: #7dd3fc; }
+    .ctrl-btn.active { background: rgba(125,211,252,0.25); border-color: #7dd3fc; box-shadow: 0 0 12px rgba(125,211,252,0.3); }
     .info-panel {
       position: absolute; top: 20px; right: 20px; color: #94a3b8;
       font-size: 10px; text-align: right; pointer-events: none; line-height: 1.8;
@@ -63,14 +41,14 @@
   <canvas id="space"></canvas>
 
   <div class="hud">
-    <h1 id="titleEl" style="font-size: 18px; font-weight: 900; margin: 0;">COSMIC ASTEROIDS</h1>
+    <h1 style="font-size: 18px; font-weight: 900; margin: 0;">COSMIC ASTEROIDS</h1>
     <p style="font-size: 10px; opacity: 0.7; margin-top: 4px;">Interactive Universe Simulation</p>
   </div>
 
   <div class="info-panel">
     <div>Asteroids: <span id="countEl">0</span></div>
     <div>FPS: <span id="fpsEl">60</span></div>
-    <div>Drag to rotate • Scroll to zoom</div>
+    <div>Drag to rotate • Scroll to zoom toward mouse</div>
   </div>
 
   <div class="controls">
@@ -83,7 +61,7 @@
 
   <script>
     const canvas = document.getElementById('space');
-    const ctx = canvas.getContext('2d', { alpha: true });
+    const ctx = canvas.getContext('2d');
     let W = canvas.width = window.innerWidth;
     let H = canvas.height = window.innerHeight;
 
@@ -96,25 +74,49 @@
     let camRotX = 0.3, camRotY = 0, camZoom = 1;
     let autoRotate = true, showTrails = false;
     let dragStart = null, dragRotX = 0, dragRotY = 0;
+    let mouseX = W / 2, mouseY = H / 2;
 
-    canvas.addEventListener('mousedown', e => {
-      dragStart = { x: e.clientX, y: e.clientY };
-      dragRotX = camRotX; dragRotY = camRotY;
-    });
+    // Update mouse position
     canvas.addEventListener('mousemove', e => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
       if (!dragStart) return;
       camRotY = dragRotY + (e.clientX - dragStart.x) * 0.005;
       camRotX = dragRotX + (e.clientY - dragStart.y) * 0.005;
     });
-    canvas.addEventListener('mouseup', () => dragStart = null);
-    canvas.addEventListener('mouseleave', () => dragStart = null);
 
+    // ================== ZOOM KE ARAH MOUSE ==================
     canvas.addEventListener('wheel', e => {
-      camZoom = Math.max(0.3, Math.min(3, camZoom - e.deltaY * 0.001));
+      const factor = e.deltaY > 0 ? 0.9 : 1.12;   // lebih smooth
+
+      // Simpan posisi dunia sebelum zoom
+      const before = getWorldPos(mouseX, mouseY);
+
+      camZoom = Math.max(0.3, Math.min(6, camZoom * factor));
+
+      // Sesuaikan agar titik yang dituju mouse tetap di tempat
+      const after = getWorldPos(mouseX, mouseY);
+      camRotY += (after.x - before.x) * 0.0012;
+      camRotX += (after.y - before.y) * 0.0012;
+
       e.preventDefault();
     }, { passive: false });
 
-    // Touch support
+    function getWorldPos(sx, sy) {
+      const rx = (sx - W/2) / (600 * camZoom);
+      const ry = (sy - H/2) / (600 * camZoom);
+      return { x: rx, y: ry };
+    }
+
+    // Drag & Touch
+    canvas.addEventListener('mousedown', e => {
+      dragStart = { x: e.clientX, y: e.clientY };
+      dragRotX = camRotX;
+      dragRotY = camRotY;
+    });
+    canvas.addEventListener('mouseup', () => dragStart = null);
+    canvas.addEventListener('mouseleave', () => dragStart = null);
+
     canvas.addEventListener('touchstart', e => {
       if (e.touches.length === 1) {
         dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -129,7 +131,7 @@
     }, { passive: false });
     canvas.addEventListener('touchend', () => dragStart = null);
 
-    // 3D projection helpers
+    // 3D Helpers
     function rotateY(x, y, z, a) {
       return [x * Math.cos(a) - z * Math.sin(a), y, x * Math.sin(a) + z * Math.cos(a)];
     }
@@ -142,7 +144,7 @@
       return { x: W / 2 + rx * scale, y: H / 2 + ry * scale, z: rz, scale };
     }
 
-    // Stars & Nebulas (sama seperti sebelumnya)
+    // Stars
     const stars = Array.from({ length: 400 }, () => ({
       x: (Math.random() - 0.5) * 2000,
       y: (Math.random() - 0.5) * 2000,
@@ -150,6 +152,7 @@
       brightness: Math.random()
     }));
 
+    // Nebulas
     const nebulas = Array.from({ length: 8 }, () => ({
       x: (Math.random() - 0.5) * 1200,
       y: (Math.random() - 0.5) * 800,
@@ -158,7 +161,7 @@
       color: ['rgba(100,50,150,', 'rgba(50,80,150,', 'rgba(150,50,80,'][Math.floor(Math.random() * 3)]
     }));
 
-    // Asteroid Class (tetap sama, hanya minor clean up)
+    // Asteroid Class
     class Asteroid {
       constructor(dist, isFragment = false) {
         const d = dist || 100 + Math.random() * 300;
@@ -177,7 +180,6 @@
         this.rotZ = Math.random() * Math.PI * 2;
         this.dist = d;
         this.angle = angle;
-        this.elev = elev;
         this.colors = {
           base: ['#8b7355', '#6b5b45', '#9a8a75', '#7a6a55', '#6a5a45'][Math.floor(Math.random() * 5)],
           light: ['#a89a85', '#8a7a6f', '#aa9a8f', '#9a8a75', '#8a7a65'][Math.floor(Math.random() * 5)],
@@ -192,7 +194,7 @@
         this.opacity = 1;
       }
 
-      generateShape() { /* sama seperti sebelumnya */ 
+      generateShape() {
         const pts = [];
         const n = 8 + Math.floor(Math.random() * 6);
         for (let i = 0; i < n; i++) {
@@ -204,7 +206,7 @@
         return pts;
       }
 
-      generateCraters() { /* sama */ 
+      generateCraters() {
         const craters = [];
         const n = 4 + Math.floor(Math.random() * 6);
         for (let i = 0; i < n; i++) {
@@ -239,9 +241,7 @@
         if (showTrails && !this.exploding) {
           this.trail.push({ x: this.x, y: this.y, z: this.z });
           if (this.trail.length > 30) this.trail.shift();
-        } else {
-          this.trail = [];
-        }
+        } else this.trail = [];
         return true;
       }
 
@@ -251,15 +251,14 @@
         const s = this.size * p.scale * 0.12;
         if (s < 0.3) return;
 
-        // Trail
         if (this.trail.length > 1) {
           ctx.beginPath();
           for (let i = 0; i < this.trail.length; i++) {
             const tp = project(this.trail[i].x, this.trail[i].y, this.trail[i].z);
-            if (i === 0) ctx.moveTo(tp.x, tp.y); else ctx.lineTo(tp.x, tp.y);
+            i === 0 ? ctx.moveTo(tp.x, tp.y) : ctx.lineTo(tp.x, tp.y);
           }
-          ctx.strokeStyle = `rgba(125,211,252,${0.1 * this.opacity})`;
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = `rgba(125,211,252,${0.12 * this.opacity})`;
+          ctx.lineWidth = 1.5;
           ctx.stroke();
         }
 
@@ -271,34 +270,30 @@
         for (let i = 0; i < this.vertices.length; i++) {
           const v = this.vertices[i];
           const vx = v.x * s, vy = v.y * s;
-          if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+          i === 0 ? ctx.moveTo(vx, vy) : ctx.lineTo(vx, vy);
         }
         ctx.closePath();
 
-        const grad = ctx.createRadialGradient(-s * 0.4, -s * 0.4, 0, 0, 0, s * 1.2);
+        const grad = ctx.createRadialGradient(-s*0.4, -s*0.4, 0, 0, 0, s*1.3);
         grad.addColorStop(0, this.colors.light);
         grad.addColorStop(0.5, this.colors.base);
         grad.addColorStop(1, this.colors.dark);
         ctx.fillStyle = grad;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+        ctx.lineWidth = 1;
         ctx.stroke();
 
+        // Craters
         if (s > 6) {
-          ctx.fillStyle = 'rgba(0,0,0,0.4)';
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
           this.craters.forEach(c => {
-            const cx = c.x * s * 0.7, cy = c.y * s * 0.7;
-            const cr = c.r * s;
+            const cx = c.x * s * 0.75, cy = c.y * s * 0.75;
             ctx.beginPath();
-            ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+            ctx.arc(cx, cy, c.r * s, 0, Math.PI * 2);
             ctx.fill();
-            ctx.strokeStyle = `rgba(255,255,255,${0.1 * c.depth})`;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
           });
         }
-
         ctx.restore();
       }
     }
@@ -306,62 +301,54 @@
     let asteroids = [];
     for (let i = 0; i < 60; i++) asteroids.push(new Asteroid());
 
-    // FPS counter
     let lastTime = performance.now(), frameCount = 0, fps = 60;
 
     function animate() {
       const now = performance.now();
       frameCount++;
       if (now - lastTime >= 1000) {
-        fps = frameCount;
-        frameCount = 0;
-        lastTime = now;
+        fps = frameCount; frameCount = 0; lastTime = now;
       }
 
       ctx.fillStyle = '#000508';
       ctx.fillRect(0, 0, W, H);
 
-      if (autoRotate && !dragStart) camRotY += 0.002;
+      if (autoRotate && !dragStart) camRotY += 0.0018;
 
       // Nebulas
       for (const n of nebulas) {
         const p = project(n.x, n.y, n.z);
         if (p.z < -600) continue;
-        const s = n.size * p.scale * 0.1;
+        const s = n.size * p.scale * 0.09;
         const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, s);
-        grad.addColorStop(0, n.color + '0.04)');
+        grad.addColorStop(0, n.color + '0.035)');
         grad.addColorStop(1, 'transparent');
         ctx.fillStyle = grad;
-        ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
+        ctx.fillRect(p.x - s, p.y - s, s*2, s*2);
       }
 
       // Stars
       for (const s of stars) {
         const p = project(s.x, s.y, s.z);
         if (p.z < -600) continue;
-        const twinkle = 0.5 + 0.5 * Math.sin(now * 0.003 + s.x);
-        ctx.fillStyle = `rgba(255,255,255,${s.brightness * twinkle * 0.8})`;
-        ctx.fillRect(p.x, p.y, 1.2, 1.2);
+        const tw = 0.6 + 0.4 * Math.sin(now * 0.003 + s.x);
+        ctx.fillStyle = `rgba(255,255,255,${s.brightness * tw * 0.85})`;
+        ctx.fillRect(p.x, p.y, 1.1, 1.1);
       }
 
       // Asteroids
       asteroids = asteroids.filter(a => a.update());
-      asteroids.sort((a, b) => {
-        const pa = project(a.x, a.y, a.z);
-        const pb = project(b.x, b.y, b.z);
-        return pb.z - pa.z;
-      });
+      asteroids.sort((a, b) => project(b.x, b.y, b.z).z - project(a.x, a.y, a.z).z);
       for (const a of asteroids) a.draw();
 
       // Lens flare
       const sunP = project(0, 0, 0);
-      const sunGrad = ctx.createRadialGradient(sunP.x, sunP.y, 0, sunP.x, sunP.y, 30 * camZoom);
-      sunGrad.addColorStop(0, 'rgba(255,200,100,0.3)');
-      sunGrad.addColorStop(0.5, 'rgba(255,150,50,0.05)');
+      const sunGrad = ctx.createRadialGradient(sunP.x, sunP.y, 0, sunP.x, sunP.y, 35 * camZoom);
+      sunGrad.addColorStop(0, 'rgba(255,200,100,0.25)');
       sunGrad.addColorStop(1, 'transparent');
       ctx.fillStyle = sunGrad;
       ctx.beginPath();
-      ctx.arc(sunP.x, sunP.y, 30 * camZoom, 0, Math.PI * 2);
+      ctx.arc(sunP.x, sunP.y, 35 * camZoom, 0, Math.PI * 2);
       ctx.fill();
 
       document.getElementById('countEl').textContent = asteroids.length;
@@ -378,31 +365,31 @@
     function toggleTrails(btn) { showTrails = !showTrails; btn.classList.toggle('active'); }
 
     function triggerExplosion() {
-      const explosionForce = 15;
+      const force = 15;
       asteroids.forEach(a => {
         const dx = a.x, dy = a.y, dz = a.z;
-        const dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        const dist = Math.hypot(dx, dy, dz);
         if (dist < 400 && !a.exploding) {
           a.exploding = true;
-          const norm = dist > 0 ? dist : 1;
-          a.vx = (dx / norm) * explosionForce * Math.random();
-          a.vy = (dy / norm) * explosionForce * Math.random();
-          a.vz = (dz / norm) * explosionForce * Math.random();
+          const n = dist || 1;
+          a.vx = (dx / n) * force * (Math.random() + 0.5);
+          a.vy = (dy / n) * force * (Math.random() + 0.5);
+          a.vz = (dz / n) * force * (Math.random() + 0.5);
         }
       });
 
       for (let i = 0; i < 50; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const elevation = (Math.random() - 0.5) * Math.PI;
-        const force = 10 + Math.random() * 12;
+        const a = Math.random() * Math.PI * 2;
+        const e = (Math.random() - 0.5) * Math.PI;
+        const f = 10 + Math.random() * 14;
         const frag = new Asteroid(0, true);
-        frag.x = Math.cos(angle) * Math.cos(elevation) * 20;
-        frag.y = Math.sin(elevation) * 20;
-        frag.z = Math.sin(angle) * Math.cos(elevation) * 20;
+        frag.x = Math.cos(a) * Math.cos(e) * 25;
+        frag.y = Math.sin(e) * 25;
+        frag.z = Math.sin(a) * Math.cos(e) * 25;
         frag.exploding = true;
-        frag.vx = Math.cos(angle) * Math.cos(elevation) * force;
-        frag.vy = Math.sin(elevation) * force;
-        frag.vz = Math.sin(angle) * Math.cos(elevation) * force;
+        frag.vx = Math.cos(a) * Math.cos(e) * f;
+        frag.vy = Math.sin(e) * f;
+        frag.vz = Math.sin(a) * Math.cos(e) * f;
         asteroids.push(frag);
       }
     }
